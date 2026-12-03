@@ -21,6 +21,7 @@
   </a>
 
   A full-featured framework that empowers you to easily build [Telegram bots](https://telegram.org/blog/bot-revolution) using [Rust](https://www.rust-lang.org/). It handles all the difficult stuff so you can focus only on your business logic.
+  Just a simple fork that add some new message entities and a new catch all entity so a new update wont break message texts.
 </div>
 
 ## Highlights

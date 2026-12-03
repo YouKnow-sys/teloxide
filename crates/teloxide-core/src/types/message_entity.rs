@@ -256,6 +256,7 @@ pub enum MessageEntityKind {
     Url,
     Email,
     PhoneNumber,
+    BankCardNumber,
     Bold,
     Blockquote,
     ExpandableBlockquote,
@@ -268,6 +269,8 @@ pub enum MessageEntityKind {
     TextLink { url: reqwest::Url },
     TextMention { user: User },
     CustomEmoji { custom_emoji_id: CustomEmojiId },
+    #[serde(other)]
+    Unknown,
 }
 
 #[cfg(test)]

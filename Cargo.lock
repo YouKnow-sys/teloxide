@@ -561,8 +561,9 @@ checksum = "1aaf95b3e5c8f23aa320147307562d361db0ae0d51242340f558153b4eb2439b"
 
 [[package]]
 name = "dptree"
-version = "0.5.1"
-source = "git+https://github.com/teloxide/dptree?rev=004c5e0#004c5e0724d6fc81d966276c593c2f0dcefcad17"
+version = "0.6.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "84753594875aa8d797f8c88301df94c6a6aec06ad60088c9f767c29082cd835d"
 dependencies = [
  "colored",
  "futures",

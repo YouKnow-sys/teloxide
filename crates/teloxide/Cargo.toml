@@ -91,7 +91,7 @@ teloxide-macros = { path = "../teloxide-macros", optional = true }
 serde_json = "1.0"
 serde = { version = "1.0", features = ["derive"] }
 
-dptree = { git = "https://github.com/teloxide/dptree", rev = "004c5e0" }
+dptree = "0.6"
 
 # Only wasm32-allow-listed features go here (tokio supports sync, macros,
 # io-util, rt, time on wasm32); everything else lives in target tables below.

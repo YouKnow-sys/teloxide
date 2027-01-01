@@ -21,17 +21,12 @@ use tokio::io::ReadBuf;
 #[cfg(not(all(target_arch = "wasm32", target_os = "unknown")))]
 use tokio_util::codec::{Decoder, FramedRead};
 
-use crate::{
-    send::MaybeSend,
-    types::{self, InputSticker},
-};
+use crate::types::{self, InputSticker};
 
-/// The boxed reader type used by [`InputFile::read`]: `Send` natively, no bound
-/// on `wasm32` (where readers are commonly `!Send`).
-#[cfg(not(all(target_arch = "wasm32", target_os = "unknown")))]
+/// The boxed reader type used by [`InputFile::read`].
+///
+/// `Send` is required on all targets so [`InputFile`] stays `Send + Sync`.
 pub(crate) type DynAsyncRead = dyn AsyncRead + Send + Unpin;
-#[cfg(all(target_arch = "wasm32", target_os = "unknown"))]
-pub(crate) type DynAsyncRead = dyn AsyncRead + Unpin;
 
 /// This object represents the contents of a file to be uploaded.
 ///
@@ -120,7 +115,7 @@ impl InputFile {
     /// this may read the whole `impl AsyncRead` into memory. On `wasm32` the
     /// data is always read into memory, and an I/O error while reading fails
     /// the request.
-    pub fn read(it: impl AsyncRead + MaybeSend + Unpin + 'static) -> Self {
+    pub fn read(it: impl AsyncRead + Send + Unpin + 'static) -> Self {
         Self::new(Read(Read::new(Arc::new(TakeCell::new(it)))))
     }
 

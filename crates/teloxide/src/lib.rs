@@ -101,11 +101,9 @@
 //! ## WebAssembly
 //!
 //! This crate compiles for `wasm32-unknown-unknown` (browser/JS environments).
-//! Build it with `--no-default-features` (the default features pull in the
-//! `^C` handler, which needs OS signals). The `macros`, `throttle`,
-//! `cache-me`, `trace-adaptor`, `erased` and `tracing` features are
-//! wasm-compatible; `webhooks`, the storage features and `ctrlc_handler` are
-//! not.
+//! The `macros`, `throttle`, `cache-me`, `trace-adaptor`, `erased` and
+//! `tracing` features are wasm-compatible; `webhooks` and the storage features
+//! are not. `ctrlc_handler` is ignored.
 //!
 //! On `wasm32` everything runs on a single thread, so futures aren't required
 //! to be `Send` and handler closures may be `!Send`.
@@ -150,14 +148,14 @@
 // https://github.com/rust-lang/rust-clippy/issues/7422
 #![allow(clippy::nonstandard_macro_braces)]
 
-#[cfg(feature = "ctrlc_handler")]
+#[cfg(all(feature = "ctrlc_handler", not(target_arch = "wasm32")))]
 pub use repls::{repl, repl_with_listener};
 
 pub mod backoff;
 pub mod dispatching;
 pub mod error_handlers;
 pub mod prelude;
-#[cfg(feature = "ctrlc_handler")]
+#[cfg(all(feature = "ctrlc_handler", not(target_arch = "wasm32")))]
 pub mod repls;
 pub mod stop;
 pub mod sugar;

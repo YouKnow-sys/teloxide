@@ -219,13 +219,13 @@ jobs:
       - name: Check teloxide
         run: >
           cargo check -p teloxide --target wasm32-unknown-unknown
-          --no-default-features --features macros,throttle,cache-me,trace-adaptor,erased,tracing
+          --features macros,throttle,cache-me,trace-adaptor,erased,tracing
 
       - name: Clippy
         run: |
           cargo clippy -p teloxide-core --target wasm32-unknown-unknown -- -D warnings
           cargo clippy -p teloxide --target wasm32-unknown-unknown \
-            --no-default-features --features macros,throttle,cache-me,trace-adaptor,erased,tracing \
+            --features macros,throttle,cache-me,trace-adaptor,erased,tracing \
             -- -D warnings
 
       - name: Install wasm-pack
@@ -236,7 +236,7 @@ jobs:
 
       - name: Test teloxide (node)
         run: >
-          wasm-pack test --node -- crates/teloxide --lib --no-default-features --features macros
+          wasm-pack test --node -- crates/teloxide --lib --features macros
 
   clippy:
     name: Run linter

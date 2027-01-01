@@ -8,7 +8,7 @@ pub use crate::dispatching::{
     dialogue::Dialogue, Dispatcher, HandlerExt as _, MessageFilterExt as _, UpdateFilterExt as _,
 };
 
-#[cfg(feature = "ctrlc_handler")]
+#[cfg(all(feature = "ctrlc_handler", not(target_arch = "wasm32")))]
 pub use crate::repls::CommandReplExt as _;
 
 pub use teloxide_core::{

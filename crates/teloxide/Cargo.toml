@@ -42,7 +42,7 @@ bincode-serializer = ["bincode"]
 
 macros = ["teloxide-macros"]
 
-ctrlc_handler = ["tokio/signal"]
+ctrlc_handler = []
 
 tracing = ["dep:tracing"]
 
@@ -130,7 +130,7 @@ rand = { version = "0.9.2", default-features = false, features = [
 tracing = { version = "0.1", optional = true }
 
 [target.'cfg(not(all(target_arch = "wasm32", target_os = "unknown")))'.dependencies]
-tokio = { version = "1.39", features = ["fs", "rt-multi-thread"] }
+tokio = { version = "1.39", features = ["fs", "rt-multi-thread", "signal"] }
 
 [dev-dependencies]
 serde = "1"

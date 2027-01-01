@@ -90,6 +90,8 @@ where
 
     /// Enables the `^C` handler that [`shutdown`]s dispatching.
     ///
+    /// Has no effect on `wasm32`.
+    ///
     /// [`shutdown`]: ShutdownToken::shutdown
     #[cfg(feature = "ctrlc_handler")]
     #[must_use]

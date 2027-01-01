@@ -97,7 +97,7 @@ dptree = "0.6"
 # io-util, rt, time on wasm32); everything else lives in target tables below.
 tokio = { version = "1.39", features = ["rt", "sync"] }
 tokio-util = "0.7"
-tokio-stream = { version = "0.1.8", default-features = false, features = ["sync"] }
+tokio-stream = { version = "0.1.8", default-features = false }
 
 url = "2.2.2"
 log = "0.4"
@@ -138,7 +138,7 @@ serde_json = "1"
 tokio = { version = "1.39", features = ["macros", "sync"] }
 reqwest = "0.13.3"
 chrono = "0.4"
-tokio-stream = { version = "0.1", default-features = false, features = ["sync"] }
+tokio-stream = { version = "0.1", default-features = false }
 wasm-bindgen-test = "0.3"
 
 [target.'cfg(not(all(target_arch = "wasm32", target_os = "unknown")))'.dev-dependencies]

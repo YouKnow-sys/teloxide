@@ -86,7 +86,7 @@ rgb = "0.8.48"
 vecrem = { version = "0.1", optional = true }
 
 [target.'cfg(not(all(target_arch = "wasm32", target_os = "unknown")))'.dependencies]
-tokio = { version = "1.39", features = ["fs", "rt"] }
+tokio = { version = "1.39", features = ["fs", "rt", "time"] }
 
 [target.'cfg(all(target_arch = "wasm32", target_os = "unknown"))'.dependencies]
 uuid = { version = "1.1", features = ["v4", "js"] }

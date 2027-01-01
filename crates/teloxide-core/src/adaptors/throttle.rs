@@ -110,7 +110,7 @@ impl<B> Throttle<B> {
         (this, worker)
     }
 
-    /// Creates new [`Throttle`] spawning the worker with `tokio::spawn`
+    /// Creates new [`Throttle`] spawning the worker with `rt::spawn`.
     ///
     /// Note: it's recommended to use [`RequesterExt::throttle`] instead.
     ///
@@ -128,7 +128,7 @@ impl<B> Throttle<B> {
         this
     }
 
-    /// Creates new [`Throttle`] spawning the worker with `tokio::spawn`
+    /// Creates new [`Throttle`] spawning the worker with `rt::spawn`.
     pub fn spawn_with_settings(bot: B, settings: Settings) -> Self
     where
         B: Requester + Clone + Send + Sync + 'static,

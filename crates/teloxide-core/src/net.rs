@@ -1,9 +1,8 @@
 //! Network-specific API.
 
-#[cfg(not(all(target_arch = "wasm32", target_os = "unknown")))]
 use std::time::Duration;
 
-pub use self::download::{download_file, download_file_stream, Download};
+pub use self::download::{download_file, download_file_stream, Destination, Download};
 
 pub(crate) use self::{
     request::{request_json, request_multipart},
@@ -16,6 +15,9 @@ mod telegram_response;
 
 /// The default Telegram API URL.
 pub const TELEGRAM_API_URL: &str = "https://api.telegram.org";
+
+/// Default timeout applied to Telegram API requests.
+pub(crate) const DEFAULT_REQUEST_TIMEOUT: Duration = Duration::from_secs(17);
 
 /// Constructs a network client from the `TELOXIDE_PROXY` environmental
 /// variable.
@@ -83,22 +85,21 @@ pub fn client_from_env() -> reqwest::Client {
 ///    configured in the client should be bigger than the polling timeout.
 /// 3. If you alter the current settings listed above, your bot will not be
 ///    guaranteed to work over long time durations.
-/// 4. On `wasm32` none of the settings above can be configured through
-///    reqwest's WebAssembly support, so the builder is returned unconfigured.
+/// 4. On `wasm32`, reqwest's WebAssembly client cannot set a connection
+///    timeout, a client-wide timeout, or `tcp_nodelay`. The reaquest timeout
+///    is applied to each request instead.
 ///
 /// [issue 223]: https://github.com/teloxide/teloxide/issues/223
 pub fn default_reqwest_settings() -> reqwest::ClientBuilder {
+    let builder = reqwest::Client::builder();
+
     #[cfg(not(all(target_arch = "wasm32", target_os = "unknown")))]
-    {
-        reqwest::Client::builder()
-            .connect_timeout(Duration::from_secs(5))
-            .timeout(Duration::from_secs(17))
-            .tcp_nodelay(true)
-    }
-    #[cfg(all(target_arch = "wasm32", target_os = "unknown"))]
-    {
-        reqwest::Client::builder()
-    }
+    let builder = builder
+        .connect_timeout(Duration::from_secs(5))
+        .timeout(DEFAULT_REQUEST_TIMEOUT)
+        .tcp_nodelay(true);
+
+    builder
 }
 
 /// Creates URL for making HTTPS requests. See the [Telegram documentation].

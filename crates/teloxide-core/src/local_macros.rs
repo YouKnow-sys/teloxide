@@ -379,23 +379,10 @@ macro_rules! download_forward {
 
             type Fut<'dst> = <$T as $crate::net::Download>::Fut<'dst>;
 
-            #[cfg(not(all(target_arch = "wasm32", target_os = "unknown")))]
             fn download_file<'dst>(
                 &self,
                 path: &'dst str,
-                destination: &'dst mut (dyn tokio::io::AsyncWrite
-                               + core::marker::Unpin
-                               + core::marker::Send),
-            ) -> Self::Fut<'dst> {
-                let $this = self;
-                ($inner).download_file(path, destination)
-            }
-
-            #[cfg(all(target_arch = "wasm32", target_os = "unknown"))]
-            fn download_file<'dst>(
-                &self,
-                path: &'dst str,
-                destination: &'dst mut (dyn tokio::io::AsyncWrite + core::marker::Unpin),
+                destination: &'dst mut $crate::net::Destination<'dst>,
             ) -> Self::Fut<'dst> {
                 let $this = self;
                 ($inner).download_file(path, destination)

@@ -34,10 +34,10 @@ where
     // [#460]: https://github.com/teloxide/teloxide/issues/460
     let method_name = method_name.trim_end_matches("Inline");
 
-    let request = client
-        .post(crate::net::method_url(api_url, token, method_name))
-        .multipart(params)
-        .build()?;
+    let request = with_wasm_timeout(
+        client.post(crate::net::method_url(api_url, token, method_name)).multipart(params),
+    )
+    .build()?;
 
     // FIXME: uncomment this, when reqwest starts setting default timeout early
     // if let Some(timeout) = timeout_hint {
@@ -73,11 +73,13 @@ where
     // [#460]: https://github.com/teloxide/teloxide/issues/460
     let method_name = method_name.trim_end_matches("Inline");
 
-    let request = client
-        .post(crate::net::method_url(api_url, token, method_name))
-        .header(CONTENT_TYPE, HeaderValue::from_static("application/json"))
-        .body(params)
-        .build()?;
+    let request = with_wasm_timeout(
+        client
+            .post(crate::net::method_url(api_url, token, method_name))
+            .header(CONTENT_TYPE, HeaderValue::from_static("application/json"))
+            .body(params),
+    )
+    .build()?;
 
     // FIXME: uncomment this, when reqwest starts setting default timeout early
     // if let Some(timeout) = timeout_hint {
@@ -87,6 +89,13 @@ where
     let response = client.execute(request).await?;
 
     process_response(response).await
+}
+
+fn with_wasm_timeout(builder: reqwest::RequestBuilder) -> reqwest::RequestBuilder {
+    #[cfg(all(target_arch = "wasm32", target_os = "unknown"))]
+    let builder = builder.timeout(crate::net::DEFAULT_REQUEST_TIMEOUT);
+
+    builder
 }
 
 async fn process_response<T>(response: Response) -> ResponseResult<T>

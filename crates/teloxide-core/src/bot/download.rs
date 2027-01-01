@@ -4,13 +4,12 @@ use std::path::Path;
 use bytes::Bytes;
 use futures::StreamExt;
 
-use tokio::io::AsyncWrite;
 #[cfg(not(all(target_arch = "wasm32", target_os = "unknown")))]
-use tokio::io::{AsyncReadExt, AsyncWriteExt};
+use tokio::io::{AsyncReadExt, AsyncWrite, AsyncWriteExt};
 
 use crate::{
     bot::Bot,
-    net::{self, Download},
+    net::{self, Destination, Download},
     send::{MaybeSendBoxFuture, MaybeSendBoxStream},
     DownloadError,
 };
@@ -22,39 +21,26 @@ impl Download for Bot {
     // another hand written `Future`. (waffle)
     type Fut<'dst> = MaybeSendBoxFuture<'dst, Result<(), Self::Err<'dst>>>;
 
-    #[cfg(not(all(target_arch = "wasm32", target_os = "unknown")))]
     fn download_file<'dst>(
         &self,
         path: &'dst str,
-        destination: &'dst mut (dyn AsyncWrite + Unpin + Send),
+        destination: &'dst mut Destination<'dst>,
     ) -> Self::Fut<'dst> {
-        let is_localhost = match &self.api_url.host_str() {
-            Some(host) => ["localhost", "127.0.0.1", "::1"].contains(host),
-            None => false,
-        };
-        // If path is absolute and api_url contains localhost, it is pretty clear there
-        // is a local TBA server with --local option, we can just copy the file
-        if is_localhost && Path::new(&path).is_absolute() {
-            return Box::pin(copy_file(path, destination));
+        // The local bot API server fast-path needs a filesystem, which wasm32
+        // does not have.
+        #[cfg(not(all(target_arch = "wasm32", target_os = "unknown")))]
+        {
+            let is_localhost = match &self.api_url.host_str() {
+                Some(host) => ["localhost", "127.0.0.1", "::1"].contains(host),
+                None => false,
+            };
+            // If path is absolute and api_url contains localhost, it is pretty clear there
+            // is a local TBA server with --local option, we can just copy the file
+            if is_localhost && Path::new(&path).is_absolute() {
+                return Box::pin(copy_file(path, destination));
+            }
         }
 
-        Box::pin(net::download_file(
-            &self.client,
-            reqwest::Url::clone(&*self.api_url),
-            &self.token,
-            path,
-            destination,
-        ))
-    }
-
-    // no local bot api server fast-path on wasm32 (no filesystem); always
-    // download over the network.
-    #[cfg(all(target_arch = "wasm32", target_os = "unknown"))]
-    fn download_file<'dst>(
-        &self,
-        path: &'dst str,
-        destination: &'dst mut (dyn AsyncWrite + Unpin),
-    ) -> Self::Fut<'dst> {
         Box::pin(net::download_file(
             &self.client,
             reqwest::Url::clone(&*self.api_url),

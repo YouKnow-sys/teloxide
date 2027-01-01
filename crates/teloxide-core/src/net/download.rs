@@ -7,6 +7,14 @@ use tokio::io::{AsyncWrite, AsyncWriteExt};
 
 use crate::{errors::DownloadError, net::file_url, send::MaybeSend};
 
+/// The destination writer passed to [`Download::download_file`].
+///
+/// Native targets also require [`Send`]; `wasm32` does not.
+#[cfg(not(all(target_arch = "wasm32", target_os = "unknown")))]
+pub type Destination<'a> = dyn AsyncWrite + Unpin + Send + 'a;
+#[cfg(all(target_arch = "wasm32", target_os = "unknown"))]
+pub type Destination<'a> = dyn AsyncWrite + Unpin + 'a;
+
 /// A trait for downloading files from Telegram.
 pub trait Download {
     /// An error returned from [`download_file`](Self::download_file).
@@ -51,20 +59,10 @@ pub trait Download {
     ///
     /// [`GetFile`]: crate::payloads::GetFile
     /// [`download_file_stream`]: Self::download_file_stream
-    #[cfg(not(all(target_arch = "wasm32", target_os = "unknown")))]
     fn download_file<'dst>(
         &self,
         path: &'dst str,
-        destination: &'dst mut (dyn AsyncWrite + Unpin + Send),
-    ) -> Self::Fut<'dst>;
-
-    /// [`GetFile`]: crate::payloads::GetFile
-    /// [`download_file_stream`]: Self::download_file_stream
-    #[cfg(all(target_arch = "wasm32", target_os = "unknown"))]
-    fn download_file<'dst>(
-        &self,
-        path: &'dst str,
-        destination: &'dst mut (dyn AsyncWrite + Unpin),
+        destination: &'dst mut Destination<'dst>,
     ) -> Self::Fut<'dst>;
 
     /// An error returned from

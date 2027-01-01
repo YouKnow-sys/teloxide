@@ -149,5 +149,5 @@ mod bot;
 mod serde_multipart;
 mod util;
 
-#[cfg(all(test, not(target_arch = "wasm32")))]
+#[cfg(all(test, not(all(target_arch = "wasm32", target_os = "unknown"))))]
 mod codegen;

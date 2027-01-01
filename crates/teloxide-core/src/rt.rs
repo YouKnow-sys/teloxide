@@ -25,9 +25,9 @@ use crate::send::MaybeSend;
 
 /// An opaque moment in time; `std::time::Instant` natively, `web_time::Instant`
 /// on `wasm32`.
-#[cfg(not(target_arch = "wasm32"))]
+#[cfg(not(all(target_arch = "wasm32", target_os = "unknown")))]
 pub use std::time::Instant;
-#[cfg(target_arch = "wasm32")]
+#[cfg(all(target_arch = "wasm32", target_os = "unknown"))]
 pub use web_time::Instant;
 
 /// A future returned by [`sleep`] and [`sleep_until`].
@@ -38,16 +38,16 @@ pub struct Sleep {
     inner: SleepInner,
 }
 
-#[cfg(not(target_arch = "wasm32"))]
+#[cfg(not(all(target_arch = "wasm32", target_os = "unknown")))]
 struct SleepInner(Pin<Box<tokio::time::Sleep>>);
-#[cfg(target_arch = "wasm32")]
+#[cfg(all(target_arch = "wasm32", target_os = "unknown"))]
 struct SleepInner(gloo_timers::future::TimeoutFuture);
 
 /// Waits until `duration` has elapsed.
 pub fn sleep(duration: Duration) -> Sleep {
-    #[cfg(not(target_arch = "wasm32"))]
+    #[cfg(not(all(target_arch = "wasm32", target_os = "unknown")))]
     let inner = SleepInner(Box::pin(tokio::time::sleep(duration)));
-    #[cfg(target_arch = "wasm32")]
+    #[cfg(all(target_arch = "wasm32", target_os = "unknown"))]
     let inner = SleepInner(gloo_timers::future::sleep(duration));
     Sleep { inner }
 }
@@ -55,7 +55,7 @@ pub fn sleep(duration: Duration) -> Sleep {
 /// Waits until `deadline`.
 ///
 /// Note: on `wasm32` the remaining duration is computed once, at creation.
-#[cfg(not(target_arch = "wasm32"))]
+#[cfg(not(all(target_arch = "wasm32", target_os = "unknown")))]
 pub fn sleep_until(deadline: Instant) -> Sleep {
     Sleep { inner: SleepInner(Box::pin(tokio::time::sleep_until(deadline.into()))) }
 }
@@ -63,7 +63,7 @@ pub fn sleep_until(deadline: Instant) -> Sleep {
 /// Waits until `deadline`.
 ///
 /// Note: on `wasm32` the remaining duration is computed once, at creation.
-#[cfg(target_arch = "wasm32")]
+#[cfg(all(target_arch = "wasm32", target_os = "unknown"))]
 pub fn sleep_until(deadline: Instant) -> Sleep {
     sleep(deadline.saturating_duration_since(Instant::now()))
 }
@@ -73,11 +73,11 @@ impl Future for Sleep {
 
     fn poll(self: Pin<&mut Self>, cx: &mut Context<'_>) -> Poll<()> {
         let this = self.get_mut();
-        #[cfg(not(target_arch = "wasm32"))]
+        #[cfg(not(all(target_arch = "wasm32", target_os = "unknown")))]
         {
             this.inner.0.as_mut().poll(cx)
         }
-        #[cfg(target_arch = "wasm32")]
+        #[cfg(all(target_arch = "wasm32", target_os = "unknown"))]
         {
             Pin::new(&mut this.inner.0).poll(cx)
         }
@@ -89,12 +89,12 @@ impl Future for Sleep {
 /// On `wasm32` this wraps a oneshot channel fed by
 /// [`wasm_bindgen_futures::spawn_local`]; awaiting it yields the task's output
 /// (the error case can only happen if the spawned future panicked).
-#[cfg(target_arch = "wasm32")]
+#[cfg(all(target_arch = "wasm32", target_os = "unknown"))]
 #[derive(Debug)]
 pub struct JoinHandle<T> {
     rx: tokio::sync::oneshot::Receiver<T>,
 }
-#[cfg(target_arch = "wasm32")]
+#[cfg(all(target_arch = "wasm32", target_os = "unknown"))]
 impl<T> Future for JoinHandle<T> {
     type Output = Result<T, JoinError>;
 
@@ -106,22 +106,22 @@ impl<T> Future for JoinHandle<T> {
 /// The counterpart of `tokio::task::JoinError` on `wasm32`.
 ///
 /// Never actually constructed unless a spawned task panics.
-#[cfg(target_arch = "wasm32")]
+#[cfg(all(target_arch = "wasm32", target_os = "unknown"))]
 #[derive(Debug)]
 pub struct JoinError(());
 
-#[cfg(target_arch = "wasm32")]
+#[cfg(all(target_arch = "wasm32", target_os = "unknown"))]
 impl std::fmt::Display for JoinError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         f.write_str("spawned task failed")
     }
 }
 
-#[cfg(target_arch = "wasm32")]
+#[cfg(all(target_arch = "wasm32", target_os = "unknown"))]
 impl std::error::Error for JoinError {}
 
 /// A join handle to a spawned task.
-#[cfg(not(target_arch = "wasm32"))]
+#[cfg(not(all(target_arch = "wasm32", target_os = "unknown")))]
 pub use tokio::task::JoinHandle;
 
 /// Spawns a future: [`tokio::spawn`] natively,
@@ -131,11 +131,11 @@ where
     F: Future + MaybeSend + 'static,
     F::Output: MaybeSend + 'static,
 {
-    #[cfg(not(target_arch = "wasm32"))]
+    #[cfg(not(all(target_arch = "wasm32", target_os = "unknown")))]
     {
         tokio::spawn(fut)
     }
-    #[cfg(target_arch = "wasm32")]
+    #[cfg(all(target_arch = "wasm32", target_os = "unknown"))]
     {
         let (tx, rx) = tokio::sync::oneshot::channel();
         wasm_bindgen_futures::spawn_local(async move {
@@ -150,8 +150,7 @@ where
 mod tests {
     use super::*;
 
-    #[cfg_attr(not(target_arch = "wasm32"), tokio::test)]
-    #[cfg_attr(target_arch = "wasm32", wasm_bindgen_test::wasm_bindgen_test)]
+    #[wasm_bindgen_test::wasm_bindgen_test(unsupported = tokio::test)]
     async fn sleep_elapses() {
         const DELAY: Duration = Duration::from_millis(50);
 
@@ -166,8 +165,7 @@ mod tests {
         sleep_until(Instant::now() + DELAY).await;
     }
 
-    #[cfg_attr(not(target_arch = "wasm32"), tokio::test)]
-    #[cfg_attr(target_arch = "wasm32", wasm_bindgen_test::wasm_bindgen_test)]
+    #[wasm_bindgen_test::wasm_bindgen_test(unsupported = tokio::test)]
     async fn spawn_joins() {
         let handle = spawn(async { 41 + 1 });
         // The wasm32 handle never fails (there are no abort semantics).

@@ -507,7 +507,7 @@ impl<B: Requester> Stream for PollingStream<'_, B> {
     }
 }
 
-#[cfg(not(target_arch = "wasm32"))]
+#[cfg(not(all(target_arch = "wasm32", target_os = "unknown")))]
 #[test]
 fn polling_is_send() {
     let bot = crate::Bot::new("TOKEN");

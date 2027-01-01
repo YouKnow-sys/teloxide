@@ -393,7 +393,7 @@ pub use verify_user::{VerifyUser, VerifyUserSetters};
 // END BLOCK payload_modules
 
 /// Generates `mod`s and `pub use`s above.
-#[cfg(not(target_arch = "wasm32"))]
+#[cfg(not(all(target_arch = "wasm32", target_os = "unknown")))]
 #[test]
 fn codegen_payload_mods_and_reexports() {
     use crate::codegen::{
@@ -426,7 +426,7 @@ fn codegen_payload_mods_and_reexports() {
 }
 
 /// Generates contents of [`setters`] module.
-#[cfg(not(target_arch = "wasm32"))]
+#[cfg(not(all(target_arch = "wasm32", target_os = "unknown")))]
 #[test]
 fn codegen_setters_reexports() {
     use crate::codegen::{
@@ -448,5 +448,5 @@ fn codegen_setters_reexports() {
     ensure_file_contents(&path, &contents);
 }
 
-#[cfg(all(test, not(target_arch = "wasm32")))]
+#[cfg(all(test, not(all(target_arch = "wasm32", target_os = "unknown"))))]
 mod codegen;

@@ -3,9 +3,9 @@ use futures::{future::ready, Future};
 use crate::send::{MaybeSend, MaybeSendBoxFuture};
 
 // Required to not trigger `clippy::type-complexity` lint
-#[cfg(not(target_arch = "wasm32"))]
+#[cfg(not(all(target_arch = "wasm32", target_os = "unknown")))]
 type BoxedFnMut<I, O> = Box<dyn FnMut(I) -> O + Send>;
-#[cfg(target_arch = "wasm32")]
+#[cfg(all(target_arch = "wasm32", target_os = "unknown"))]
 type BoxedFnMut<I, O> = Box<dyn FnMut(I) -> O>;
 
 type BoxedFuture = MaybeSendBoxFuture<'static, ()>;

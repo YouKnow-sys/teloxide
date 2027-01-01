@@ -1,6 +1,6 @@
 use bytes::{Bytes, BytesMut};
 use once_cell::sync::OnceCell;
-#[cfg(not(target_arch = "wasm32"))]
+#[cfg(not(all(target_arch = "wasm32", target_os = "unknown")))]
 use rc_box::ArcBox;
 use reqwest::{multipart::Part, Body};
 use serde::Serialize;
@@ -12,13 +12,13 @@ use tokio::{
 
 use std::{borrow::Cow, fmt, io, mem, sync::Arc};
 
-#[cfg(not(target_arch = "wasm32"))]
+#[cfg(not(all(target_arch = "wasm32", target_os = "unknown")))]
 use futures::stream;
-#[cfg(not(target_arch = "wasm32"))]
+#[cfg(not(all(target_arch = "wasm32", target_os = "unknown")))]
 use std::{convert::Infallible, iter, path::PathBuf, pin::Pin, task};
-#[cfg(not(target_arch = "wasm32"))]
+#[cfg(not(all(target_arch = "wasm32", target_os = "unknown")))]
 use tokio::io::ReadBuf;
-#[cfg(not(target_arch = "wasm32"))]
+#[cfg(not(all(target_arch = "wasm32", target_os = "unknown")))]
 use tokio_util::codec::{Decoder, FramedRead};
 
 use crate::{
@@ -28,9 +28,9 @@ use crate::{
 
 /// The boxed reader type used by [`InputFile::read`]: `Send` natively, no bound
 /// on `wasm32` (where readers are commonly `!Send`).
-#[cfg(not(target_arch = "wasm32"))]
+#[cfg(not(all(target_arch = "wasm32", target_os = "unknown")))]
 pub(crate) type DynAsyncRead = dyn AsyncRead + Send + Unpin;
-#[cfg(target_arch = "wasm32")]
+#[cfg(all(target_arch = "wasm32", target_os = "unknown"))]
 pub(crate) type DynAsyncRead = dyn AsyncRead + Unpin;
 
 /// This object represents the contents of a file to be uploaded.
@@ -48,7 +48,7 @@ pub struct InputFile {
 #[derive(Clone)]
 enum InnerFile {
     Read(Read),
-    #[cfg(not(target_arch = "wasm32"))]
+    #[cfg(not(all(target_arch = "wasm32", target_os = "unknown")))]
     File(PathBuf),
     Bytes(bytes::Bytes),
     Url(url::Url),
@@ -98,7 +98,7 @@ impl InputFile {
     }
 
     /// Creates an `InputFile` from a file path.
-    #[cfg(not(target_arch = "wasm32"))]
+    #[cfg(not(all(target_arch = "wasm32", target_os = "unknown")))]
     pub fn file(path: impl Into<PathBuf>) -> Self {
         Self::new(File(path.into()))
     }
@@ -177,7 +177,7 @@ impl InputFile {
     /// if `File.0`. Returns an empty string if couldn't guess.
     fn take_or_guess_filename(&mut self) -> Cow<'static, str> {
         self.file_name.take().unwrap_or_else(|| match &self.inner {
-            #[cfg(not(target_arch = "wasm32"))]
+            #[cfg(not(all(target_arch = "wasm32", target_os = "unknown")))]
             File(path_to_file) => match path_to_file.file_name() {
                 Some(name) => Cow::Owned(name.to_string_lossy().into_owned()),
                 None => Cow::Borrowed(""),
@@ -191,7 +191,7 @@ impl fmt::Debug for InnerFile {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
             Read(_) => f.debug_struct("Read").finish_non_exhaustive(),
-            #[cfg(not(target_arch = "wasm32"))]
+            #[cfg(not(all(target_arch = "wasm32", target_os = "unknown")))]
             File(path) => f.debug_struct("File").field("path", path).finish(),
             Bytes(bytes) if f.alternate() => f.debug_tuple("Memory").field(bytes).finish(),
             Bytes(_) => f.debug_struct("Memory").finish_non_exhaustive(),
@@ -225,7 +225,7 @@ impl InputFile {
 
         match self.inner {
             Url(_) | FileId(_) => unreachable!("`into_part` called on a file that needs no part"),
-            #[cfg(not(target_arch = "wasm32"))]
+            #[cfg(not(all(target_arch = "wasm32", target_os = "unknown")))]
             File(path_to_file) => {
                 let body = match tokio::fs::File::open(path_to_file).await {
                     Ok(file) => Body::wrap_stream(FramedRead::new(file, BytesDecoder)),
@@ -260,14 +260,14 @@ impl Read {
         Self { inner: it, buf: Arc::default(), notify: Arc::new(tx), wait: rx }
     }
 
-    #[cfg_attr(target_arch = "wasm32", allow(unused_mut))]
+    #[cfg_attr(all(target_arch = "wasm32", target_os = "unknown"), allow(unused_mut))]
     pub(crate) async fn into_part(mut self, filename: Cow<'static, str>) -> io::Result<Part> {
         // Fast/easy path (natively): this is the only file copy, so we can just
         // forward the underlying `dyn AsyncRead` via some adaptors to reqwest.
         //
         // On wasm32 reqwest bodies are fully buffered, so there is no point in
         // forwarding. always take the (buffering) slow path.
-        #[cfg(not(target_arch = "wasm32"))]
+        #[cfg(not(all(target_arch = "wasm32", target_os = "unknown")))]
         if !self.inner.is_taken() {
             let res = ArcBox::<TakeCell<DynAsyncRead>>::try_from(self.inner);
             match res {
@@ -348,7 +348,7 @@ impl Read {
         // unwrap: `OnceCell` is initialized in the match above before sending
         // notification, so at this point it's already initialized.
         match buf.get().unwrap() {
-            #[cfg(not(target_arch = "wasm32"))]
+            #[cfg(not(all(target_arch = "wasm32", target_os = "unknown")))]
             Ok(_) => {
                 // We can't use `.iter()` here, because the iterator must capture `buf`
                 let mut i = 0;
@@ -367,7 +367,7 @@ impl Read {
             }
 
             // wasm32 bodies are fully buffered; join the chunks into one.
-            #[cfg(target_arch = "wasm32")]
+            #[cfg(all(target_arch = "wasm32", target_os = "unknown"))]
             Ok(chunks) => {
                 let len: usize = chunks.iter().map(|c| c.len()).sum();
                 let mut bytes = BytesMut::with_capacity(len);
@@ -377,7 +377,7 @@ impl Read {
                 Ok(Body::from(bytes.freeze()))
             }
 
-            #[cfg(not(target_arch = "wasm32"))]
+            #[cfg(not(all(target_arch = "wasm32", target_os = "unknown")))]
             Err(err) => {
                 let err = Err::<Bytes, _>(Arc::clone(err));
                 Ok(Body::wrap_stream(stream::iter(iter::once(err))))
@@ -385,17 +385,17 @@ impl Read {
 
             // A wasm32 `Body` is plain buffered bytes and can't carry an error,
             // so fail building the part instead.
-            #[cfg(target_arch = "wasm32")]
+            #[cfg(all(target_arch = "wasm32", target_os = "unknown"))]
             Err(err) => Err(io::Error::new(err.kind(), Arc::clone(err))),
         }
     }
 }
 
 /// Wrapper over an `ArcBox` that implements `AsyncRead`.
-#[cfg(not(target_arch = "wasm32"))]
+#[cfg(not(all(target_arch = "wasm32", target_os = "unknown")))]
 struct ExclusiveArcAsyncRead(ArcBox<TakeCell<DynAsyncRead>>);
 
-#[cfg(not(target_arch = "wasm32"))]
+#[cfg(not(all(target_arch = "wasm32", target_os = "unknown")))]
 impl AsyncRead for ExclusiveArcAsyncRead {
     fn poll_read(
         self: Pin<&mut Self>,
@@ -408,10 +408,10 @@ impl AsyncRead for ExclusiveArcAsyncRead {
     }
 }
 
-#[cfg(not(target_arch = "wasm32"))]
+#[cfg(not(all(target_arch = "wasm32", target_os = "unknown")))]
 struct BytesDecoder;
 
-#[cfg(not(target_arch = "wasm32"))]
+#[cfg(not(all(target_arch = "wasm32", target_os = "unknown")))]
 impl Decoder for BytesDecoder {
     type Item = Bytes;
     type Error = io::Error;

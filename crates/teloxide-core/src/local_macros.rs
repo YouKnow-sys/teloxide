@@ -379,7 +379,7 @@ macro_rules! download_forward {
 
             type Fut<'dst> = <$T as $crate::net::Download>::Fut<'dst>;
 
-            #[cfg(not(target_arch = "wasm32"))]
+            #[cfg(not(all(target_arch = "wasm32", target_os = "unknown")))]
             fn download_file<'dst>(
                 &self,
                 path: &'dst str,
@@ -391,7 +391,7 @@ macro_rules! download_forward {
                 ($inner).download_file(path, destination)
             }
 
-            #[cfg(target_arch = "wasm32")]
+            #[cfg(all(target_arch = "wasm32", target_os = "unknown"))]
             fn download_file<'dst>(
                 &self,
                 path: &'dst str,
@@ -1814,7 +1814,7 @@ macro_rules! requester_forward {
     };// END BLOCK requester_forward_at_method
 }
 
-#[cfg(not(target_arch = "wasm32"))]
+#[cfg(not(all(target_arch = "wasm32", target_os = "unknown")))]
 #[test]
 // waffle: efficiency is not important here, and I don't want to rewrite this
 #[allow(clippy::format_collect)]

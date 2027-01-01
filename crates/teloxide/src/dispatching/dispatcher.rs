@@ -3,7 +3,7 @@ use crate::{
         distribution::default_distribution_function, DefaultKey, DpHandlerDescription,
         ShutdownToken,
     },
-    error_handlers::{ErrorHandler, LoggingErrorHandler},
+    error_handlers::{DynErrorHandler, ErrorHandler, LoggingErrorHandler},
     requests::{Request, Requester},
     stop::StopToken,
     types::{Me, Update, UpdateKind},
@@ -13,7 +13,10 @@ use crate::{
 use dptree::di::DependencyMap;
 use either::Either;
 use futures::{future, stream::FuturesUnordered, FutureExt as _, StreamExt as _};
-use teloxide_core::{rt, send::MaybeSendBoxFuture};
+use teloxide_core::{
+    rt,
+    send::{MaybeSend, MaybeSendBoxFuture, MaybeSync},
+};
 use tokio_stream::wrappers::ReceiverStream;
 
 use std::{
@@ -38,7 +41,7 @@ pub struct DispatcherBuilder<R, Err, Key> {
     dependencies: DependencyMap,
     handler: Arc<UpdateHandler<Err>>,
     default_handler: DefaultHandler,
-    error_handler: Arc<dyn ErrorHandler<Err>>,
+    error_handler: Arc<DynErrorHandler<Err>>,
     ctrlc_handler: bool,
     distribution_f: fn(&Update) -> Option<Key>,
     worker_queue_size: usize,
@@ -55,8 +58,8 @@ where
     #[must_use]
     pub fn default_handler<H, Fut>(self, handler: H) -> Self
     where
-        H: Fn(Arc<Update>) -> Fut + Send + Sync + 'static,
-        Fut: Future<Output = ()> + Send + 'static,
+        H: Fn(Arc<Update>) -> Fut + MaybeSend + MaybeSync + 'static,
+        Fut: Future<Output = ()> + MaybeSend + 'static,
     {
         let handler = Arc::new(handler);
 
@@ -73,7 +76,7 @@ where
     ///
     /// By default, it is [`LoggingErrorHandler`].
     #[must_use]
-    pub fn error_handler(self, handler: Arc<dyn ErrorHandler<Err>>) -> Self {
+    pub fn error_handler(self, handler: Arc<DynErrorHandler<Err>>) -> Self {
         Self { error_handler: handler, ..self }
     }
 
@@ -243,7 +246,10 @@ where
             max_number_of_active_workers: Default::default(),
         };
 
-        #[cfg(all(feature = "ctrlc_handler", not(target_arch = "wasm32")))]
+        #[cfg(all(
+            feature = "ctrlc_handler",
+            not(all(target_arch = "wasm32", target_os = "unknown"))
+        ))]
         {
             if ctrlc_handler {
                 let mut dp = dp;
@@ -284,7 +290,7 @@ pub struct Dispatcher<R, Err, Key> {
     // The default TX part that consume updates concurrently.
     default_worker: Option<Worker>,
 
-    error_handler: Arc<dyn ErrorHandler<Err>>,
+    error_handler: Arc<DynErrorHandler<Err>>,
 
     state: ShutdownToken,
 }
@@ -302,9 +308,9 @@ struct Worker {
 pub type UpdateHandler<Err> = dptree::Handler<'static, Result<(), Err>, DpHandlerDescription>;
 
 // `Send`/`Sync` can't be expressed via `MaybeSend` in `dyn` types.
-#[cfg(not(target_arch = "wasm32"))]
+#[cfg(not(all(target_arch = "wasm32", target_os = "unknown")))]
 type DefaultHandler = Arc<dyn Fn(Arc<Update>) -> MaybeSendBoxFuture<'static, ()> + Send + Sync>;
-#[cfg(target_arch = "wasm32")]
+#[cfg(all(target_arch = "wasm32", target_os = "unknown"))]
 type DefaultHandler = Arc<dyn Fn(Arc<Update>) -> MaybeSendBoxFuture<'static, ()>>;
 
 impl<R, Err> Dispatcher<R, Err, DefaultKey>
@@ -378,7 +384,7 @@ where
         update_listener_error_handler: Arc<Eh>,
     ) where
         UListener: UpdateListener + Send + 'a,
-        Eh: ErrorHandler<UListener::Err> + Send + Sync + 'a,
+        Eh: ErrorHandler<UListener::Err> + MaybeSend + MaybeSync + 'a,
         UListener::Err: Debug,
     {
         self.try_dispatch_with_listener(update_listener, update_listener_error_handler)
@@ -400,7 +406,7 @@ where
     ) -> Result<(), R::Err>
     where
         UListener: UpdateListener + Send + 'a,
-        Eh: ErrorHandler<UListener::Err> + Send + Sync + 'a,
+        Eh: ErrorHandler<UListener::Err> + MaybeSend + MaybeSync + 'a,
         UListener::Err: Debug,
     {
         // FIXME: there should be a way to check if dependency is already inserted
@@ -634,7 +640,7 @@ where
 }
 
 impl<R, Err, Key> Dispatcher<R, Err, Key> {
-    #[cfg(all(feature = "ctrlc_handler", not(target_arch = "wasm32")))]
+    #[cfg(all(feature = "ctrlc_handler", not(all(target_arch = "wasm32", target_os = "unknown"))))]
     fn setup_ctrlc_handler_inner(&mut self) {
         let token = self.state.clone();
         rt::spawn(async move {
@@ -660,7 +666,7 @@ fn spawn_worker<Err>(
     deps: DependencyMap,
     handler: Arc<UpdateHandler<Err>>,
     default_handler: DefaultHandler,
-    error_handler: Arc<dyn ErrorHandler<Err>>,
+    error_handler: Arc<DynErrorHandler<Err>>,
     current_number_of_active_workers: Arc<AtomicU32>,
     max_number_of_active_workers: Arc<AtomicU32>,
     queue_size: usize,
@@ -701,7 +707,7 @@ fn spawn_default_worker<Err>(
     deps: DependencyMap,
     handler: Arc<UpdateHandler<Err>>,
     default_handler: DefaultHandler,
-    error_handler: Arc<dyn ErrorHandler<Err>>,
+    error_handler: Arc<DynErrorHandler<Err>>,
     queue_size: usize,
 ) -> Worker
 where
@@ -711,10 +717,6 @@ where
 
     let deps = Arc::new(deps);
 
-    // `for_each_concurrent` requires `Send` futures, which handler futures
-    // aren't on wasm32; there each update is (concurrently) `spawn_local`ed
-    // instead.
-    #[cfg(not(target_arch = "wasm32"))]
     let handle = rt::spawn(ReceiverStream::new(rx).for_each_concurrent(None, move |update| {
         let deps = Arc::clone(&deps);
         let handler = Arc::clone(&handler);
@@ -722,18 +724,6 @@ where
         let error_handler = Arc::clone(&error_handler);
 
         handle_update(update, deps, handler, default_handler, error_handler)
-    }));
-    #[cfg(target_arch = "wasm32")]
-    let handle = rt::spawn(ReceiverStream::new(rx).for_each(move |update| {
-        let deps = Arc::clone(&deps);
-        let handler = Arc::clone(&handler);
-        let default_handler = Arc::clone(&default_handler);
-        let error_handler = Arc::clone(&error_handler);
-
-        async move {
-            let _ = rt::spawn(handle_update(update, deps, handler, default_handler, error_handler))
-                .await;
-        }
     }));
 
     Worker { tx, handle, is_waiting: Arc::new(AtomicBool::new(true)) }
@@ -744,7 +734,7 @@ async fn handle_update<Err>(
     deps: Arc<DependencyMap>,
     handler: Arc<UpdateHandler<Err>>,
     default_handler: DefaultHandler,
-    error_handler: Arc<dyn ErrorHandler<Err>>,
+    error_handler: Arc<DynErrorHandler<Err>>,
 ) where
     Err: Send + Sync + 'static,
 {
@@ -846,8 +836,7 @@ mod tests {
         }
     }
 
-    #[cfg_attr(not(target_arch = "wasm32"), tokio::test)]
-    #[cfg_attr(target_arch = "wasm32", wasm_bindgen_test::wasm_bindgen_test)]
+    #[wasm_bindgen_test::wasm_bindgen_test(unsupported = tokio::test)]
     async fn test_spawn() {
         rt::spawn(async {
             // Just check that this code compiles.
@@ -862,8 +851,7 @@ mod tests {
         .unwrap();
     }
 
-    #[cfg_attr(not(target_arch = "wasm32"), tokio::test)]
-    #[cfg_attr(target_arch = "wasm32", wasm_bindgen_test::wasm_bindgen_test)]
+    #[wasm_bindgen_test::wasm_bindgen_test(unsupported = tokio::test)]
     async fn dispatch_one_runs_endpoint_with_me_and_bot() {
         let called = Arc::new(AtomicBool::new(false));
         let flag = Arc::clone(&called);
@@ -886,8 +874,7 @@ mod tests {
         assert!(called.load(Ordering::Relaxed));
     }
 
-    #[cfg_attr(not(target_arch = "wasm32"), tokio::test)]
-    #[cfg_attr(target_arch = "wasm32", wasm_bindgen_test::wasm_bindgen_test)]
+    #[wasm_bindgen_test::wasm_bindgen_test(unsupported = tokio::test)]
     async fn dispatch_one_calls_default_handler_when_unhandled() {
         let endpoint_called = Arc::new(AtomicBool::new(false));
         let default_called = Arc::new(AtomicBool::new(false));
@@ -917,8 +904,7 @@ mod tests {
         assert!(default_called.load(Ordering::Relaxed));
     }
 
-    #[cfg_attr(not(target_arch = "wasm32"), tokio::test)]
-    #[cfg_attr(target_arch = "wasm32", wasm_bindgen_test::wasm_bindgen_test)]
+    #[wasm_bindgen_test::wasm_bindgen_test(unsupported = tokio::test)]
     async fn dispatch_one_calls_error_handler_on_handler_error() {
         let handled = Arc::new(AtomicBool::new(false));
 
@@ -941,8 +927,7 @@ mod tests {
         assert!(handled.load(Ordering::Relaxed));
     }
 
-    #[cfg_attr(not(target_arch = "wasm32"), tokio::test)]
-    #[cfg_attr(target_arch = "wasm32", wasm_bindgen_test::wasm_bindgen_test)]
+    #[wasm_bindgen_test::wasm_bindgen_test(unsupported = tokio::test)]
     async fn dispatch_one_skips_malformed_updates() {
         let endpoint_called = Arc::new(AtomicBool::new(false));
         let default_called = Arc::new(AtomicBool::new(false));

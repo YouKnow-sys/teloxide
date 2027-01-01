@@ -8,11 +8,14 @@ use teloxide_core::send::{MaybeSend, MaybeSendBoxFuture, MaybeSync};
 ///
 /// See [the module-level documentation for the design
 /// overview](crate::dispatching).
-///
-/// The supertraits are `Send + Sync` on native targets and vanish on `wasm32`.
-pub trait ErrorHandler<E>: MaybeSend + MaybeSync {
+pub trait ErrorHandler<E> {
     fn handle_error(self: Arc<Self>, error: E) -> MaybeSendBoxFuture<'static, ()>;
 }
+
+#[cfg(not(all(target_arch = "wasm32", target_os = "unknown")))]
+pub(crate) type DynErrorHandler<E> = dyn ErrorHandler<E> + Send + Sync;
+#[cfg(all(target_arch = "wasm32", target_os = "unknown"))]
+pub(crate) type DynErrorHandler<E> = dyn ErrorHandler<E>;
 
 impl<E, F, Fut> ErrorHandler<E> for F
 where
@@ -57,7 +60,7 @@ pub trait OnError<E> {
     fn on_error<'a, Eh>(self, eh: Arc<Eh>) -> MaybeSendBoxFuture<'a, ()>
     where
         Self: 'a,
-        Eh: ErrorHandler<E>,
+        Eh: ErrorHandler<E> + MaybeSend + MaybeSync,
         Arc<Eh>: 'a;
 
     /// A shortcut for `.on_error(LoggingErrorHandler::new())`.
@@ -78,7 +81,7 @@ where
     fn on_error<'a, Eh>(self, eh: Arc<Eh>) -> MaybeSendBoxFuture<'a, ()>
     where
         Self: 'a,
-        Eh: ErrorHandler<E>,
+        Eh: ErrorHandler<E> + MaybeSend + MaybeSync,
         Arc<Eh>: 'a,
     {
         Box::pin(async move {

@@ -1,6 +1,6 @@
 //! Network-specific API.
 
-#[cfg(not(target_arch = "wasm32"))]
+#[cfg(not(all(target_arch = "wasm32", target_os = "unknown")))]
 use std::time::Duration;
 
 pub use self::download::{download_file, download_file_stream, Download};
@@ -43,7 +43,7 @@ pub const TELEGRAM_API_URL: &str = "https://api.telegram.org";
 /// the host environment.
 #[must_use]
 pub fn client_from_env() -> reqwest::Client {
-    #[cfg(not(target_arch = "wasm32"))]
+    #[cfg(not(all(target_arch = "wasm32", target_os = "unknown")))]
     {
         use reqwest::Proxy;
 
@@ -60,7 +60,7 @@ pub fn client_from_env() -> reqwest::Client {
         .build()
         .expect("creating reqwest::Client")
     }
-    #[cfg(target_arch = "wasm32")]
+    #[cfg(all(target_arch = "wasm32", target_os = "unknown"))]
     {
         default_reqwest_settings().build().expect("creating reqwest::Client")
     }
@@ -88,14 +88,14 @@ pub fn client_from_env() -> reqwest::Client {
 ///
 /// [issue 223]: https://github.com/teloxide/teloxide/issues/223
 pub fn default_reqwest_settings() -> reqwest::ClientBuilder {
-    #[cfg(not(target_arch = "wasm32"))]
+    #[cfg(not(all(target_arch = "wasm32", target_os = "unknown")))]
     {
         reqwest::Client::builder()
             .connect_timeout(Duration::from_secs(5))
             .timeout(Duration::from_secs(17))
             .tcp_nodelay(true)
     }
-    #[cfg(target_arch = "wasm32")]
+    #[cfg(all(target_arch = "wasm32", target_os = "unknown"))]
     {
         reqwest::Client::builder()
     }

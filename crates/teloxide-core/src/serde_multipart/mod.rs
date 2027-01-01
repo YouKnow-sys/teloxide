@@ -75,11 +75,11 @@ async fn attach_files(mut form: Form, files: Vec<InputFile>) -> Result<Form, Err
 
 #[cfg(test)]
 mod tests {
-    #[cfg(not(target_arch = "wasm32"))]
+    #[cfg(not(all(target_arch = "wasm32", target_os = "unknown")))]
     use tokio::fs::File;
 
     use super::to_form_ref;
-    #[cfg(not(target_arch = "wasm32"))]
+    #[cfg(not(all(target_arch = "wasm32", target_os = "unknown")))]
     use crate::types::{
         InputMedia, InputMediaAnimation, InputMediaAudio, InputMediaDocument, InputMediaPhoto,
         InputMediaVideo, InputSticker, ParseMode, StickerFormat, UserId,
@@ -90,8 +90,7 @@ mod tests {
     };
 
     // https://github.com/teloxide/teloxide/issues/473
-    #[cfg_attr(not(target_arch = "wasm32"), tokio::test)]
-    #[cfg_attr(target_arch = "wasm32", wasm_bindgen_test::wasm_bindgen_test)]
+    #[wasm_bindgen_test::wasm_bindgen_test(unsupported = tokio::test)]
     async fn issue_473() {
         to_form_ref(
             &payloads::SendPhoto::new(ChatId(0), InputFile::file_id("0".into())).caption_entities(
@@ -103,7 +102,7 @@ mod tests {
         .unwrap();
     }
 
-    #[cfg(not(target_arch = "wasm32"))]
+    #[cfg(not(all(target_arch = "wasm32", target_os = "unknown")))]
     #[tokio::test]
     async fn test_send_media_group() {
         const CAPTION: &str = "caption";
@@ -143,7 +142,7 @@ mod tests {
         .unwrap();
     }
 
-    #[cfg(not(target_arch = "wasm32"))]
+    #[cfg(not(all(target_arch = "wasm32", target_os = "unknown")))]
     #[tokio::test]
     async fn test_add_sticker_to_set() {
         to_form_ref(&payloads::AddStickerToSet::new(
@@ -165,7 +164,7 @@ mod tests {
         .unwrap();
     }
 
-    #[cfg(not(target_arch = "wasm32"))]
+    #[cfg(not(all(target_arch = "wasm32", target_os = "unknown")))]
     #[tokio::test]
     async fn test_send_animation() {
         to_form_ref(
@@ -183,7 +182,7 @@ mod tests {
         .unwrap();
     }
 
-    #[cfg(not(target_arch = "wasm32"))]
+    #[cfg(not(all(target_arch = "wasm32", target_os = "unknown")))]
     fn entities() -> impl Iterator<Item = MessageEntity> {
         <_>::into_iter([
             MessageEntity::new(MessageEntityKind::Url, 0, 0),

@@ -1,11 +1,11 @@
-#[cfg(not(target_arch = "wasm32"))]
+#[cfg(not(all(target_arch = "wasm32", target_os = "unknown")))]
 use std::path::Path;
 
 use bytes::Bytes;
 use futures::StreamExt;
 
 use tokio::io::AsyncWrite;
-#[cfg(not(target_arch = "wasm32"))]
+#[cfg(not(all(target_arch = "wasm32", target_os = "unknown")))]
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
 
 use crate::{
@@ -22,7 +22,7 @@ impl Download for Bot {
     // another hand written `Future`. (waffle)
     type Fut<'dst> = MaybeSendBoxFuture<'dst, Result<(), Self::Err<'dst>>>;
 
-    #[cfg(not(target_arch = "wasm32"))]
+    #[cfg(not(all(target_arch = "wasm32", target_os = "unknown")))]
     fn download_file<'dst>(
         &self,
         path: &'dst str,
@@ -49,7 +49,7 @@ impl Download for Bot {
 
     // no local bot api server fast-path on wasm32 (no filesystem); always
     // download over the network.
-    #[cfg(target_arch = "wasm32")]
+    #[cfg(all(target_arch = "wasm32", target_os = "unknown"))]
     fn download_file<'dst>(
         &self,
         path: &'dst str,
@@ -81,7 +81,7 @@ impl Download for Bot {
     }
 }
 
-#[cfg(not(target_arch = "wasm32"))]
+#[cfg(not(all(target_arch = "wasm32", target_os = "unknown")))]
 async fn copy_file<'o, D>(path: &'o str, dst: &'o mut D) -> Result<(), DownloadError>
 where
     D: ?Sized + AsyncWrite + Unpin,

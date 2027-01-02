@@ -199,6 +199,8 @@ jobs:
   wasm:
     name: wasm32
     runs-on: ubuntu-latest
+    env:
+      RUSTUP_TOOLCHAIN: stable
 
     steps:
       - name: Checkout
@@ -209,6 +211,7 @@ jobs:
         with:
           toolchain: stable
           targets: wasm32-unknown-unknown
+          components: clippy
 
       - name: Cache Dependencies
         uses: Swatinem/rust-cache@v2

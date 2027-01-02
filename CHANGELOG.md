@@ -13,6 +13,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Support for TBA 9.2 ([#1403](https://github.com/teloxide/teloxide/pull/1403))
   - Add `filter_suggested_post_approved`, `filter_suggested_post_approval_failed`, `filter_suggested_post_declined`, `filter_suggested_post_paid`, `filter_suggested_post_refunded` filters to the `MessageFilterExt` trait
   - `ChatFullInfoPublicKind::Supergroup` is now of type `Box<ChatFullInfoPublicSupergroup>` instead of `ChatFullInfoPublicSupergroup` [**BC**]
+- Support for the `wasm32-unknown-unknown` target ([#PR](https://github.com/teloxide/teloxide/issues/1497))
+- `Dispatcher::dispatch_one` to process a single update, e.g. in serverless webhooks ([#PR](https://github.com/teloxide/teloxide/issues/1497))
 
 ### Fixed
 
@@ -40,6 +42,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 - Some dependencies were bumped: `derive_more` to `2.0.1`, `deadpool-redis` to `0.22.0` ([#1408](https://github.com/teloxide/teloxide/pull/1408))
+- Update `dptree` to 0.6 [**BC**]
+- `tokio/signal` is now always enabled on native targets
 
 ## 0.17.0 - 2025-07-11
 

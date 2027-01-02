@@ -959,4 +959,12 @@ mod tests {
         assert!(!endpoint_called.load(Ordering::Relaxed));
         assert!(!default_called.load(Ordering::Relaxed));
     }
+
+    #[wasm_bindgen_test::wasm_bindgen_test(unsupported = tokio::test)]
+    async fn dispatch_one_returns_get_me_error() {
+        let bot = Bot::new("TOKEN").set_api_url("http://127.0.0.1:1".parse().unwrap());
+        let dp = Dispatcher::<_, Infallible, _>::builder(bot, dptree::entry()).build();
+
+        assert!(dp.dispatch_one(make_update()).await.is_err());
+    }
 }

@@ -196,4 +196,30 @@ mod tests {
             ),
         ])
     }
+
+    #[cfg(all(target_arch = "wasm32", target_os = "unknown"))]
+    #[wasm_bindgen_test::wasm_bindgen_test]
+    async fn failing_read_fails_the_form() {
+        use std::{
+            io,
+            pin::Pin,
+            task::{Context, Poll},
+        };
+
+        struct Failing;
+
+        impl tokio::io::AsyncRead for Failing {
+            fn poll_read(
+                self: Pin<&mut Self>,
+                _: &mut Context<'_>,
+                _: &mut tokio::io::ReadBuf<'_>,
+            ) -> Poll<io::Result<()>> {
+                Poll::Ready(Err(io::Error::other("read failed")))
+            }
+        }
+
+        let payload = payloads::SendPhoto::new(ChatId(0), InputFile::read(Failing));
+
+        assert!(to_form_ref(&payload).unwrap().await.is_err());
+    }
 }

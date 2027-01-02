@@ -25,6 +25,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - Add `is_paid_post` field to `Message` struct
   - Add `suggested_post_info` field to `Message` struct
   - Add `suggested_post_approved`, `suggested_post_approval_failed`, `suggested_post_declined`, `suggested_post_paid` and `suggested_post_refunded` service messages
+  - Support for the `wasm32-unknown-unknown` target ([#PR](https://github.com/teloxide/teloxide/issues/1497))
+  - `send` module with `MaybeSend`, `MaybeSync`, `MaybeSendBoxFuture` and `MaybeSendBoxStream`
+  - `net::Destination` type alias
 
 ### Changed
 

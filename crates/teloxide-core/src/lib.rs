@@ -63,8 +63,8 @@
 //! Differences from native targets:
 //!
 //! - Futures are not required to be `Send`; everything runs on a single thread.
-//! - Proxies and client timeouts can't be configured: `TELOXIDE_PROXY` is
-//!   ignored and the default client settings are not applied.
+//! - Proxies and client-wide timeouts can't be configured: `TELOXIDE_PROXY` is
+//!   ignored. API requests get a per-request timeout, file downloads don't.
 //! - TLS features have no effect, the host handles TLS.
 //! - [`InputFile::file`] and file-system downloads are unavailable. Use
 //!   [`InputFile::memory`] or [`InputFile::read`] instead.

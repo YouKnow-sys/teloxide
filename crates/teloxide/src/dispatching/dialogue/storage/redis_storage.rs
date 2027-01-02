@@ -7,8 +7,7 @@ use std::{
     fmt::{Debug, Display},
     sync::Arc,
 };
-use teloxide_core::send::MaybeSendBoxFuture;
-use teloxide_core::types::ChatId;
+use teloxide_core::{send::MaybeSendBoxFuture, types::ChatId};
 use thiserror::Error;
 
 /// An error returned from [`RedisStorage`].

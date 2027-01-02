@@ -7,8 +7,7 @@ use std::{
 
 use serde::{de::DeserializeOwned, Serialize};
 use sqlx::postgres::{PgPool, PgPoolOptions};
-use teloxide_core::send::MaybeSendBoxFuture;
-use teloxide_core::types::ChatId;
+use teloxide_core::{send::MaybeSendBoxFuture, types::ChatId};
 use thiserror::Error;
 
 use super::{serializer::Serializer, Storage};

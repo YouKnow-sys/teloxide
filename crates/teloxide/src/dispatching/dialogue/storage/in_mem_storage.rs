@@ -1,7 +1,6 @@
 use super::Storage;
 use std::{collections::HashMap, sync::Arc};
-use teloxide_core::send::MaybeSendBoxFuture;
-use teloxide_core::types::ChatId;
+use teloxide_core::{send::MaybeSendBoxFuture, types::ChatId};
 use thiserror::Error;
 use tokio::sync::Mutex;
 

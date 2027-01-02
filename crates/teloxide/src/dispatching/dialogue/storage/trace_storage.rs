@@ -1,7 +1,6 @@
 use std::{fmt::Debug, sync::Arc};
 
-use teloxide_core::send::MaybeSendBoxFuture;
-use teloxide_core::types::ChatId;
+use teloxide_core::{send::MaybeSendBoxFuture, types::ChatId};
 
 use crate::dispatching::dialogue::Storage;
 

@@ -86,8 +86,8 @@ pub fn client_from_env() -> reqwest::Client {
 /// 3. If you alter the current settings listed above, your bot will not be
 ///    guaranteed to work over long time durations.
 /// 4. On `wasm32`, reqwest's WebAssembly client cannot set a connection
-///    timeout, a client-wide timeout, or `tcp_nodelay`. The reaquest timeout
-///    is applied to each request instead.
+///    timeout, a client-wide timeout, or `tcp_nodelay`. The reaquest timeout is
+///    applied to each request instead.
 ///
 /// [issue 223]: https://github.com/teloxide/teloxide/issues/223
 pub fn default_reqwest_settings() -> reqwest::ClientBuilder {

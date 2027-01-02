@@ -596,14 +596,14 @@ where
     /// via [`DispatcherBuilder::dependencies`] or wrap the bot in
     /// [`CacheMe`](crate::adaptors::CacheMe).
     ///
-    /// # Panics
+    /// # Errors
     ///
-    /// Panics if `Me` is not provided and the `get_me` request fails.
+    /// Returns `Err` if `Me` is not provided and the `get_me` request fails.
     ///
     /// [`get_me`]: crate::requests::Requester::get_me
     /// [`DispatcherBuilder::dependencies`]:
     /// crate::dispatching::DispatcherBuilder::dependencies
-    pub async fn dispatch_one(&self, update: Update)
+    pub async fn dispatch_one(&self, update: Update) -> Result<(), R::Err>
     where
         R: Requester + Clone + Send + Sync + 'static,
         Err: Send + Sync + 'static,
@@ -614,13 +614,13 @@ where
                     This is a bug in teloxide-core, please open an issue here: \
                     https://github.com/teloxide/teloxide/issues.",
             );
-            return;
+            return Ok(());
         }
 
         let mut deps = self.dependencies.clone();
         deps.insert(self.bot.clone());
         if deps.try_get::<Me>().is_none() {
-            let me = self.bot.get_me().send().await.expect("Couldn't prepare dispatching context");
+            let me = self.bot.get_me().send().await?;
             deps.insert(me);
         }
 
@@ -632,6 +632,8 @@ where
             Arc::clone(&self.error_handler),
         )
         .await;
+
+        Ok(())
     }
 
     /// Returns a shutdown token, which can later be used to
@@ -871,7 +873,7 @@ mod tests {
         let dp =
             Dispatcher::builder(Bot::new("TOKEN"), handler).dependencies(deps![make_me()]).build();
 
-        dp.dispatch_one(make_update()).await;
+        dp.dispatch_one(make_update()).await.unwrap();
 
         assert!(called.load(Ordering::Relaxed));
     }
@@ -900,7 +902,7 @@ mod tests {
             })
             .build();
 
-        dp.dispatch_one(make_update()).await;
+        dp.dispatch_one(make_update()).await.unwrap();
 
         assert!(!endpoint_called.load(Ordering::Relaxed));
         assert!(default_called.load(Ordering::Relaxed));
@@ -924,7 +926,7 @@ mod tests {
             }))
             .build();
 
-        dp.dispatch_one(make_update()).await;
+        dp.dispatch_one(make_update()).await.unwrap();
 
         assert!(handled.load(Ordering::Relaxed));
     }
@@ -952,7 +954,7 @@ mod tests {
             })
             .build();
 
-        dp.dispatch_one(make_malformed_update()).await;
+        dp.dispatch_one(make_malformed_update()).await.unwrap();
 
         assert!(!endpoint_called.load(Ordering::Relaxed));
         assert!(!default_called.load(Ordering::Relaxed));
